@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Le Portrait Robot: Édition Ultime</title>
+    <style>
+        :root {
+            --bg-color: #2c3e50;
+            --card-bg: #ecf0f1;
+            --accent: #e67e22; 
+            --success: #2ecc71;
+            --error: #c0392b;
+            --text: #34495e;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            padding: 10px;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- HUD --- */
+        .hud {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            flex-shrink: 0;
+            margin-bottom: 5px;
+        }
+
+        .stat-box { text-align: center; margin: 0 10px; }
+        .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; }
+        .stat-value { font-size: 1.2rem; font-weight: bold; color: var(--accent); }
+
+        .icon-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .icon-btn:hover { background: rgba(255,255,255,0.4); }
+
+        .timer-container {
+            width: 100%;
+            max-width: 600px;
+            height: 8px;
+            background: #34495e;
+            border-radius: 4px;
+            margin: 5px 0 10px 0;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .timer-bar {
+            height: 100%;
+            background: var(--success);
+            width: 100%;
+            transition: width 0.1s linear, background-color 0.3s;
+        }
+        .timer-bar.critical { background: var(--error); }
+
+        /* --- POSTER --- */
+        .wanted-poster {
+            background: #fffbe6;
+            color: #2c3e50;
+            padding: 15px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            border-radius: 2px;
+            position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transform: rotate(-1deg);
+            transition: transform 0.3s;
+            flex-shrink: 1;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .wanted-poster::before {
+            content: "RECHERCHÉ";
+            display: block;
+            font-weight: 900;
+            font-size: 1.5rem;
+            color: #c0392b;
+            border: 3px solid #c0392b;
+            display: inline-block;
+            padding: 2px 10px;
+            transform: rotate(-3deg);
+            margin: 0 auto 5px auto;
+        }
+
+        .description-text { 
+            font-size: 1.1rem; 
+            line-height: 1.3; 
+        }
+        
+        .highlight { color: #d35400; font-weight: bold; }
+
+        /* --- LINEUP --- */
+        .lineup-container {
+            flex-grow: 1;
+            width: 100%;
+            max-width: 800px;
+            display: grid;
+            gap: 12px;
+            padding-bottom: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            align-content: center; 
+            justify-content: center;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+        
+        .lineup-container.paused { opacity: 0; pointer-events: none; }
+
+        .lineup-container.count-3 { grid-template-columns: repeat(3, 1fr); }
+        .lineup-container.count-4 { grid-template-columns: repeat(2, 1fr); }
+        .lineup-container.count-6 { grid-template-columns: repeat(3, 1fr); }
+
+        @media (max-aspect-ratio: 1/1) {
+            .lineup-container.count-6 { grid-template-columns: repeat(2, 1fr); }
+            .description-text { font-size: 1rem; }
+        }
+
+        .suspect-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 0;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            flex-direction: column; 
+            justify-content: space-between; 
+            align-items: center;
+            border-bottom: 4px solid #bdc3c7;
+            animation: popIn 0.3s ease-out backwards;
+            height: 100%;
+            max-height: 200px;
+            width: 100%;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .suspect-card:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+        .avatar-wrapper {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 5px;
+        }
+
+        .avatar-svg {
+            width: 100%;
+            max-width: 140px;
+            max-height: 140px;
+        }
+
+        .date-tag {
+            background: #34495e;
+            color: #fff;
+            width: 100%;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            padding: 8px 0;
+            border-top: 1px solid rgba(0,0,0,0.1);
+            flex-shrink: 0; 
+        }
+
+        .suspect-card.wrong {
+            background-color: #fab1a0;
+            filter: grayscale(100%);
+            opacity: 0.5;
+            pointer-events: none;
+            animation: shake 0.4s;
+        }
+
+        .suspect-card.correct {
+            background-color: #55efc4;
+            transform: scale(1.05);
+            border-color: #00b894;
+            z-index: 10;
+        }
+        
+        .suspect-card.correct .date-tag {
+             background: #27ae60;
+             border-color: #2ecc71;
+        }
+
+        /* --- SCREENS & FX --- */
+        .floater {
+            position: absolute;
+            font-weight: bold;
+            font-size: 2.5rem;
+            pointer-events: none;
+            animation: floatUp 0.8s forwards;
+            z-index: 100;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 62, 80, 0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            backdrop-filter: blur(5px);
+        }
+        
+        .hidden { display: none; }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(230, 126, 34, 0.4);
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: scale(1.05); }
+
+        .sound-toggle {
+            margin-top: 20px;
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .sound-toggle.muted { opacity: 0.5; }
+
+        @keyframes popIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-50px); opacity: 0; } }
+
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 900; }
+    </style>
+</head>
+<body>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen">
+        <h1 style="font-size: 2.5rem; margin-bottom: 10px; text-align: center;">Le Portrait Robot</h1>
+        <p style="font-size: 1.1rem; color: #bdc3c7; text-align: center; max-width: 80%;">Trouvez le suspect grâce à la description en français.<br><br>Lisez attentivement !</p>
+        <button class="btn" onclick="startGame()">Commencer</button>
+        <button class="sound-toggle" id="soundToggle" onclick="toggleMute()">🔊 Son Activé</button>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="pause-screen" class="screen hidden">
+        <h1>PAUSE</h1>
+        <button class="btn" onclick="togglePause()">Reprendre</button>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="game-over-screen" class="screen hidden">
+        <h1>TEMPS ÉCOULÉ !</h1>
+        <div class="stat-box">
+            <div class="stat-label">Score Final</div>
+            <div class="stat-value" id="final-score" style="font-size: 4rem;">0</div>
+        </div>
+        <button class="btn" onclick="startGame()">Rejouer</button>
+    </div>
+
+    <!-- MAIN GAME HUD -->
+    <div class="hud">
+        <div class="stat-box">
+            <div class="stat-label">Niveau</div>
+            <div class="stat-value" id="level-display">1</div>
+        </div>
+        
+        <div class="stat-box">
+            <div class="stat-label">Score</div>
+            <div class="stat-value" id="score-display">0</div>
+        </div>
+
+        <button class="icon-btn" onclick="togglePause()" title="Pause">⏸</button>
+    </div>
+
+    <div class="timer-container">
+        <div class="timer-bar" id="timer-bar"></div>
+    </div>
+
+    <div class="wanted-poster" id="poster">
+        <div class="description-text" id="description">
+            Chargement...
+        </div>
+    </div>
+
+    <div class="lineup-container" id="lineup"></div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+<script>
+    // --- AUDIO SYSTEM ---
+    let audio = {
+        enabled: true,
+        voices: []
+    };
+
+    function initAudio() {
+        window.speechSynthesis.onvoiceschanged = () => {
+            audio.voices = window.speechSynthesis.getVoices();
+        };
+        audio.voices = window.speechSynthesis.getVoices();
+    }
+
+    function toggleMute() {
+        audio.enabled = !audio.enabled;
+        const btn = document.getElementById('soundToggle');
+        if(audio.enabled) {
+            btn.textContent = "🔊 Son Activé";
+            btn.classList.remove('muted');
+        } else {
+            btn.textContent = "🔇 Son Désactivé";
+            btn.classList.add('muted');
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    function speak(text) {
+        if(!audio.enabled) return;
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'fr-FR'; // French!
+        
+        // Find French voice
+        const frVoice = audio.voices.find(v => v.lang.includes('fr') && !v.name.includes('Google'));
+        if(frVoice) utterance.voice = frVoice;
+
+        utterance.rate = 0.95; 
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // --- DATA (FRENCH) ---
+    // Hair: Masculine Plural Agreement (les cheveux...)
+    const hairColors = [
+        { fr: "blonds", hex: "#f1c27d", dark: "#e0b06c" },
+        { fr: "bruns", hex: "#A1887F", dark: "#8D6E63" }, 
+        { fr: "noirs", hex: "#2c2c2c", dark: "#000000" },
+        { fr: "roux", hex: "#d84315", dark: "#bf360c" }
+    ];
+
+    // Eyes: Masculine Plural Agreement (les yeux...)
+    const eyeColors = [
+        { fr: "bleus", hex: "#42a5f5" },
+        { fr: "verts", hex: "#66bb6a" },
+        { fr: "marron", hex: "#795548" }
+    ];
+
+    const roles = [
+        { category: "un garçon", pron: "Il", gender: "male" },
+        { category: "une fille", pron: "Elle", gender: "female" },
+        { category: "un homme", pron: "Il", gender: "male" }, 
+        { category: "une femme", pron: "Elle", gender: "female" }
+    ];
+
+    const moods = [
+        // m = masculine, f = feminine
+        { m: "heureux", f: "heureuse", type: "happy" },
+        { m: "triste", f: "triste", type: "sad" },
+        { m: "sérieux", f: "sérieuse", type: "serious" },
+        { m: "fâché", f: "fâchée", type: "angry" }
+    ];
+
+    const glasses = [
+        { fr: "des lunettes", has: true },
+        { fr: "pas de lunettes", has: false }
+    ];
+    
+    // Shirts: Masculine singular (un t-shirt...)
+    const shirtColors = [
+        { fr: "violet", hex: "#9b59b6" },
+        { fr: "rose", hex: "#ff9ff3" },
+        { fr: "orange", hex: "#e67e22" },
+        { fr: "jaune", hex: "#f1c40f" }
+    ];
+
+    const months = [
+        "janvier", "février", "mars", "avril", "mai", "juin", 
+        "juillet", "août", "septembre", "octobre", "novembre", "décembre"
+    ];
+
+    const numberWords = {
+        1: "premier", 2: "deux", 3: "trois", 4: "quatre", 5: "cinq",
+        6: "six", 7: "sept", 8: "huit", 9: "neuf", 10: "dix",
+        11: "onze", 12: "douze", 13: "treize", 14: "quatorze", 15: "quinze",
+        16: "seize", 17: "dix-sept", 18: "dix-huit", 19: "dix-neuf", 20: "vingt",
+        21: "vingt-et-un", 22: "vingt-deux", 23: "vingt-trois", 24: "vingt-quatre", 25: "vingt-cinq",
+        26: "vingt-six", 27: "vingt-sept", 28: "vingt-huit", 29: "vingt-neuf", 30: "trente", 31: "trente-et-un"
+    };
+
+    // --- STATE ---
+    let state = {
+        score: 0,
+        level: 1,
+        timeLeft: 60,
+        maxTime: 60,
+        target: null,
+        isPlaying: false,
+        isPaused: false,
+        timerInterval: null
+    };
+
+    // --- GENERATORS ---
+    function getRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function generateBirthday() {
+        const monthIndex = Math.floor(Math.random() * 12);
+        const day = Math.floor(Math.random() * 28) + 1; 
+        
+        const dStr = day < 10 ? `0${day}` : `${day}`;
+        const mStr = (monthIndex + 1) < 10 ? `0${monthIndex+1}` : `${monthIndex+1}`;
+        
+        return {
+            day: day,
+            month: months[monthIndex],
+            display: `${dStr}.${mStr}.`, 
+            textWord: numberWords[day]
+        };
+    }
+
+    function generatePerson() {
+        return {
+            id: Math.random().toString(36).substr(2, 9),
+            hair: getRandom(hairColors),
+            eye: getRandom(eyeColors),
+            role: getRandom(roles),
+            mood: getRandom(moods),
+            glass: getRandom(glasses),
+            shirt: getRandom(shirtColors), 
+            birthday: generateBirthday()
+        };
+    }
+
+    // --- SVG GENERATOR (Same logic, just renders pixels) ---
+    function createComplexAvatar(person) {
+        const skin = "#f3d2c1"; 
+        const skinShadow = "#eebb99";
+        const shirt = person.shirt.hex;
+        
+        let svg = `<svg viewBox="0 0 200 200" class="avatar-svg" xmlns="http://www.w3.org/2000/svg">`;
+        
+        svg += `<path d="M40,180 Q100,165 160,180 V200 H40 Z" fill="${shirt}"/>`;
+        svg += `<path d="M60,100 Q60,175 100,175 Q140,175 140,100 Q140,50 100,50 Q60,50 60,100" fill="${skin}"/>`;
+        svg += `<path d="M80,160 Q100,170 120,160" fill="none" stroke="${skinShadow}" stroke-width="3" stroke-linecap="round"/>`; 
+
+        svg += `<circle cx="58" cy="110" r="12" fill="${skin}"/>`;
+        svg += `<circle cx="142" cy="110" r="12" fill="${skin}"/>`;
+
+        let mouth = "", lb = "", rb = "", extra = "";
+        const mY = 145; 
+        const bY = 90;
+
+        switch(person.mood.type) {
+            case 'happy':
+                mouth = `<path d="M75,${mY} Q100,${mY+20} 125,${mY} Z" fill="white" stroke="#c0392b" stroke-width="2"/>`; 
+                lb = `M70,${bY} Q85,${bY-15} 95,${bY}`; 
+                rb = `M105,${bY} Q115,${bY-15} 130,${bY}`;
+                break;
+            case 'sad':
+                mouth = `<path d="M80,${mY+10} Q100,${mY-5} 120,${mY+10}" fill="none" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>`;
+                lb = `M70,${bY} L95,${bY-8}`; 
+                rb = `M105,${bY-8} L130,${bY}`;
+                extra = `<path d="M85,120 Q90,128 85,135 Q80,128 85,120" fill="#3498db" opacity="0.8"/>`;
+                break;
+            case 'angry':
+                mouth = `<path d="M80,${mY+5} L90,${mY} L100,${mY+5} L110,${mY} L120,${mY+5}" fill="none" stroke="#c0392b" stroke-width="2"/>`;
+                lb = `M70,${bY-5} L95,${bY+10}`;
+                rb = `M105,${bY+10} L130,${bY-5}`;
+                break;
+            case 'serious':
+                mouth = `<line x1="85" y1="${mY+5}" x2="115" y2="${mY+5}" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>`;
+                lb = `M70,${bY} L95,${bY}`;
+                rb = `M105,${bY} L130,${bY}`;
+                break;
+        }
+
+        svg += `<path d="${lb}" stroke="${person.hair.dark}" stroke-width="4" fill="none" stroke-linecap="round" />`;
+        svg += `<path d="${rb}" stroke="${person.hair.dark}" stroke-width="4" fill="none" stroke-linecap="round" />`;
+
+        svg += `<g>`;
+        svg += `<circle cx="80" cy="110" r="12" fill="white"/>`;
+        svg += `<circle cx="120" cy="110" r="12" fill="white"/>`;
+        svg += `<circle cx="80" cy="110" r="8.5" fill="${person.eye.hex}"/>`;
+        svg += `<circle cx="120" cy="110" r="8.5" fill="${person.eye.hex}"/>`;
+        svg += `<circle cx="80" cy="110" r="3" fill="#222"/>`;
+        svg += `<circle cx="120" cy="110" r="3" fill="#222"/>`;
+        svg += `</g>`;
+
+        svg += `<path d="M100,118 L95,132 L105,132 Z" fill="${skinShadow}"/>`;
+        svg += mouth;
+        svg += extra;
+
+        if(person.glass.has) {
+            svg += `<g stroke="#333" stroke-width="2.5" fill="rgba(255,255,255,0.3)">
+                <circle cx="80" cy="110" r="17"/>
+                <circle cx="120" cy="110" r="17"/>
+                <line x1="97" y1="110" x2="103" y2="110"/>
+                <line x1="63" y1="110" x2="55" y2="105"/>
+                <line x1="137" y1="110" x2="145" y2="105"/>
+            </g>`;
+        }
+
+        const hC = person.hair.hex;
+        if (person.role.gender === 'female') {
+            svg = `<path d="M60,100 Q40,180 30,200 H170 Q160,180 140,100" fill="${hC}"/>` + svg;
+            svg += `<path d="M60,90 Q60,35 100,35 Q140,35 140,90 L140,60 Q100,50 60,60 Z" fill="${hC}"/>`;
+            svg += `<path d="M140,60 Q148,120 155,160 L130,160 Q135,100 140,60" fill="${hC}"/>`;
+            svg += `<path d="M60,60 Q52,120 45,160 L70,160 Q65,100 60,60" fill="${hC}"/>`;
+        } else {
+            svg += `<path d="M55,90 Q60,25 100,25 Q140,25 145,90 Q145,55 100,40 Q55,55 55,90" fill="${hC}"/>`;
+            svg += `<path d="M58,90 V115 L65,105 V90 Z" fill="${hC}"/>`; 
+            svg += `<path d="M142,90 V115 L135,105 V90 Z" fill="${hC}"/>`;
+        }
+
+        svg += `</svg>`;
+        return svg;
+    }
+
+    // --- GAME LOGIC ---
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('game-over-screen').classList.add('hidden');
+        state.score = 0; state.level = 1; state.timeLeft = 60; state.isPlaying = true; state.isPaused = false;
+        updateHUD();
+        startTimer();
+        newRound();
+        initAudio();
+    }
+
+    function togglePause() {
+        if(!state.isPlaying) return;
+        
+        state.isPaused = !state.isPaused;
+        const pauseScreen = document.getElementById('pause-screen');
+        const lineup = document.getElementById('lineup');
+        
+        if(state.isPaused) {
+            pauseScreen.classList.remove('hidden');
+            lineup.classList.add('paused');
+            window.speechSynthesis.pause();
+        } else {
+            pauseScreen.classList.add('hidden');
+            lineup.classList.remove('paused');
+            window.speechSynthesis.resume();
+        }
+    }
+
+    function startTimer() {
+        if(state.timerInterval) clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(() => {
+            if(!state.isPlaying || state.isPaused) return;
+
+            state.timeLeft -= 0.1;
+            const bar = document.getElementById('timer-bar');
+            // Strict Cap at 100%
+            const pct = Math.min((state.timeLeft / state.maxTime) * 100, 100);
+            bar.style.width = `${pct}%`;
+            
+            if(state.timeLeft <= 10) bar.classList.add('critical');
+            else bar.classList.remove('critical');
+            
+            if(state.timeLeft <= 0) gameOver();
+        }, 100);
+    }
+
+    function gameOver() {
+        state.isPlaying = false;
+        clearInterval(state.timerInterval);
+        window.speechSynthesis.cancel();
+        document.getElementById('final-score').textContent = state.score;
+        document.getElementById('game-over-screen').classList.remove('hidden');
+    }
+
+    function determineLevel() {
+        if(state.score < 4) return 1; 
+        if(state.score < 8) return 2; 
+        if(state.score < 13) return 3; 
+        if(state.score < 18) return 4; 
+        if(state.score < 24) return 5; 
+        if(state.score < 30) return 6; 
+        if(state.score < 36) return 7; 
+        return 8; 
+    }
+
+    function newRound() {
+        if(!state.isPlaying) return;
+        state.level = determineLevel();
+        updateHUD();
+
+        const target = generatePerson();
+        state.target = target;
+
+        let count = 3;
+        if(state.level >= 2) count = 4;
+        if(state.level >= 4) count = 6;
+
+        const container = document.getElementById('lineup');
+        container.className = 'lineup-container count-' + count;
+
+        let suspects = [target];
+        while(suspects.length < count) {
+            let d = generatePerson();
+            let clash = false;
+            
+            let mH = d.hair.fr === target.hair.fr;
+            let mE = d.eye.fr === target.eye.fr;
+            // GENDER check prevents duplicate visual avatars
+            let mR = d.role.gender === target.role.gender; 
+            let mM = d.mood.type === target.mood.type;
+            let mG = d.glass.has === target.glass.has;
+            let mD = d.birthday.display === target.birthday.display;
+            let mS = d.shirt.fr === target.shirt.fr;
+
+            if(state.level === 1) { if(mH) clash = true; }
+            else if(state.level === 2) { if(mH && mR) clash = true; }
+            else if(state.level === 3) { if(mH && mR && mE) clash = true; }
+            else if(state.level === 4) { if(mH && mR && mE && mM && mG) clash = true; }
+            else if(state.level === 5) { if(mD) clash = true; } 
+            else if(state.level === 6) { if(mD && mM) clash = true; }
+            else if(state.level === 7) { if(mS) clash = true; } 
+            else { if(mH && mR && mE && mM && mG && mD && mS) clash = true; }
+
+            if(!clash) suspects.push(d);
+        }
+        suspects.sort(() => Math.random() - 0.5);
+        renderScene(target, suspects);
+    }
+
+    function renderScene(target, suspects) {
+        let html = "";
+        let textForSpeech = "";
+        const h = `<span class='highlight'>`;
+        const e = `</span>`;
+        
+        // Grammar logic for French
+        
+        // Glasses
+        const glassText = target.glass.has ? `De plus, ${target.role.pron.toLowerCase()} porte des lunettes.` : "";
+        
+        // Mood Agreement (Gender)
+        const moodAdj = target.role.gender === 'female' ? target.mood.f : target.mood.m;
+        
+        // Hair Length Agreement (Masculine Plural - "les cheveux")
+        // Female = longs, Male = courts
+        const hairLen = target.role.gender === 'female' ? 'longs' : 'courts';
+
+        // Shirt Agreement (Masculine Singular - "un t-shirt") - Invariable colors handled (orange) but here we use var anyway
+        const shirtColor = target.shirt.fr; 
+
+        // Level 1: "On recherche [Role] avec les cheveux [length] et [color]."
+        if(state.level === 1) {
+            html = `On recherche ${target.role.category} avec les cheveux ${h}${hairLen} et ${target.hair.fr}${e}.`;
+            textForSpeech = `On recherche ${target.role.category} avec les cheveux ${hairLen} et ${target.hair.fr}.`;
+        
+        // Level 2: "On recherche [Role]. Il/Elle a les cheveux..."
+        } else if (state.level === 2) {
+            html = `On recherche ${h}${target.role.category}${e}.<br>
+                    ${target.role.pron} a les cheveux ${h}${hairLen} et ${target.hair.fr}${e}.`;
+            textForSpeech = `On recherche ${target.role.category}. ${target.role.pron} a les cheveux ${hairLen} et ${target.hair.fr}.`;
+        
+        // Level 3: "+ Eyes"
+        } else if (state.level === 3) {
+            html = `On recherche ${h}${target.role.category}${e}.<br>
+                    ${target.role.pron} a les yeux ${h}${target.eye.fr}${e} et les cheveux ${h}${hairLen} et ${target.hair.fr}${e}.`;
+            textForSpeech = `On recherche ${target.role.category}. ${target.role.pron} a les yeux ${target.eye.fr} et les cheveux ${hairLen} et ${target.hair.fr}.`;
+        
+        // Level 4: "+ Mood + Glasses"
+        } else if (state.level === 4) {
+             html = `On recherche ${h}${target.role.category}${e}.<br>
+                    ${target.role.pron} est ${h}${moodAdj}${e} et a les yeux ${h}${target.eye.fr}${e}.<br>
+                    ${h}${glassText}${e}`;
+             textForSpeech = `On recherche ${target.role.category}. ${target.role.pron} est ${moodAdj} et a les yeux ${target.eye.fr}. ${glassText}`;
+        
+        // Level 5: "Birthday only"
+        } else if (state.level === 5) {
+             html = `On recherche ${h}${target.role.category}${e}.<br>
+                    Son anniversaire est le ${h}${target.birthday.textWord} ${target.birthday.month}${e}.`;
+             textForSpeech = `On recherche ${target.role.category}. Son anniversaire est le ${target.birthday.textWord} ${target.birthday.month}.`;
+        
+        // Level 6: "Birthday + Mood"
+        } else if (state.level === 6) {
+            html = `On recherche ${h}${target.role.category}${e}.<br>
+                    ${target.role.pron} est ${h}${moodAdj}${e}.<br>
+                    Son anniversaire est le ${h}${target.birthday.textWord} ${target.birthday.month}${e}.`;
+            textForSpeech = `On recherche ${target.role.category}. ${target.role.pron} est ${moodAdj}. Son anniversaire est le ${target.birthday.textWord} ${target.birthday.month}.`;
+        
+        // Level 7: "Shirt"
+        } else if (state.level === 7) {
+             html = `On recherche ${h}${target.role.category}${e}.<br>
+                    ${target.role.pron} porte un t-shirt ${h}${shirtColor}${e}.`;
+             textForSpeech = `On recherche ${target.role.category}. ${target.role.pron} porte un t-shirt ${shirtColor}.`;
+        
+        // Level 8: Ultimate
+        } else {
+            html = `On recherche ${h}${target.role.category}${e}.<br>
+                    ${target.role.pron} est ${h}${moodAdj}${e} et porte un t-shirt ${h}${shirtColor}${e}.<br>
+                    Son anniversaire est le ${h}${target.birthday.textWord} ${target.birthday.month}${e}.<br>
+                    ${glassText}`;
+            textForSpeech = `On recherche ${target.role.category}. ${target.role.pron} est ${moodAdj} et porte un t-shirt ${shirtColor}. Son anniversaire est le ${target.birthday.textWord} ${target.birthday.month}. ${glassText}`;
+        }
+
+        document.getElementById('description').innerHTML = html;
+        speak(textForSpeech); 
+
+        const container = document.getElementById('lineup');
+        container.innerHTML = '';
+
+        suspects.forEach((p, index) => {
+            const card = document.createElement('div');
+            card.className = 'suspect-card';
+            card.style.animationDelay = `${index * 0.05}s`;
+            
+            const svgHTML = `<div class="avatar-wrapper">${createComplexAvatar(p)}</div>`;
+            const dateHTML = `<div class="date-tag">${p.birthday.display}</div>`;
+
+            card.innerHTML = svgHTML + dateHTML;
+            card.onclick = (e) => handleGuess(p.id, card, e);
+            container.appendChild(card);
+        });
+    }
+
+    function handleGuess(id, card, event) {
+        if(card.classList.contains('wrong') || card.classList.contains('correct')) return;
+        
+        if(id === state.target.id) {
+            card.classList.add('correct');
+            state.score++;
+            
+            let bonus = 3; 
+            if(state.level >= 3) bonus = 5; 
+            if(state.level >= 5) bonus = 8; 
+
+            state.timeLeft = Math.min(state.timeLeft + bonus, state.maxTime);
+            
+            showFloater(event.clientX, event.clientY, `+${bonus}s`, '#2ecc71');
+            fireConfetti();
+            
+            setTimeout(newRound, 1200);
+        } else {
+            card.classList.add('wrong');
+            state.timeLeft -= 5;
+            showFloater(event.clientX, event.clientY, `-5s`, '#c0392b');
+            
+            const poster = document.getElementById('poster');
+            poster.style.transform = "rotate(3deg) scale(0.95)";
+            setTimeout(() => poster.style.transform = "rotate(-1deg)", 200);
+        }
+        updateHUD();
+    }
+
+    function showFloater(x, y, text, color) {
+        const el = document.createElement('div');
+        el.className = 'floater';
+        el.textContent = text;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.color = color;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 800);
+    }
+
+    function updateHUD() {
+        document.getElementById('score-display').textContent = state.score;
+        document.getElementById('level-display').textContent = state.level;
+    }
+
+    function fireConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const pieces = [];
+        for(let i=0; i<40; i++) pieces.push({x: canvas.width/2, y: canvas.height/2, vx: (Math.random()-0.5)*15, vy: (Math.random()-1)*15, color: `hsl(${Math.random()*360},100%,50%)`});
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let alive = false;
+            pieces.forEach(p => {
+                p.x += p.vx; p.y += p.vy; p.vy += 0.5; p.vx *= 0.95;
+                if(p.y < canvas.height) { alive = true; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 8, 8); }
+            });
+            if(alive) requestAnimationFrame(animate);
+            else ctx.clearRect(0,0,canvas.width, canvas.height);
+        }
+        animate();
+    }
+    
+    initAudio();
+</script>
+</body>
+</html>
